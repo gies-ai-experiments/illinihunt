@@ -38,6 +38,9 @@ import { fileURLToPath } from 'node:url'
 import { existsSync } from 'node:fs'
 
 const app = express()
+// Enable only after verifying the trusted proxy hop count in the deployment.
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS || 0)
+if (Number.isInteger(proxyHops) && proxyHops > 0 && proxyHops <= 5) app.set('trust proxy', proxyHops)
 const port = Number(process.env.PORT ?? 3000)
 
 const corsOrigins = (process.env.CORS_ORIGINS ?? '')

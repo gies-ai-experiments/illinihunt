@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {stripTypeScriptTypes} from 'node:module';
+const s=stripTypeScriptTypes(fs.readFileSync(new URL('../api/src/lib/profile-url.ts',import.meta.url),'utf8'));
+const {validProfileUrl:valid}=await import(`data:text/javascript;base64,${Buffer.from(s).toString('base64')}`);
+test('URL allowlist rejects executable schemes and impersonated hosts',()=>{for(const v of ['javascript:alert(1)','data:text/html,bad','file:///etc/passwd','https://name:pass@example.test',{},'x'.repeat(2049)])assert.equal(valid(v,'website_url'),false);assert.equal(valid('https://github.com.evil.test/a','github_url'),false);assert.equal(valid('https://evil.test/?linkedin.com','linkedin_url'),false)});
+test('normal HTTP links and clearing fields remain supported',()=>{for(const v of ['',null,undefined,'https://example.test','http://example.test'])assert.equal(valid(v,'website_url'),true);assert.equal(valid('https://github.com/user','github_url'),true);assert.equal(valid('https://www.linkedin.com/in/test','linkedin_url'),true)});

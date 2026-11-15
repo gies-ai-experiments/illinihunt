@@ -10,7 +10,8 @@
   "globalHeaders": {
     "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "strict-origin-when-cross-origin"
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
   },
   "routes": [
     {
