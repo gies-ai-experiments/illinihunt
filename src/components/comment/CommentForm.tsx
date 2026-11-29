@@ -111,7 +111,7 @@ export function CommentForm({
           )}
           
           <div className="flex-1">
-            <Textarea
+            <Textarea aria-label="Comment"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={placeholder}

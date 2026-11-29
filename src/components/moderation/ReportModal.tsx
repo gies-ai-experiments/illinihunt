@@ -99,7 +99,7 @@ export function ReportModal({
               Report {targetType === 'project' ? 'Project' : 'Comment'}
             </h2>
           </div>
-          <Button
+          <Button aria-label="Close"
             variant="ghost"
             size="sm"
             onClick={onClose}

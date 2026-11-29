@@ -2,6 +2,8 @@
 
 How to reach the IlliniHunt maintainers, report a problem, request removal of a project, or flag a bug.
 
+Updated November 29, 2026.
+
 IlliniHunt is maintained by the Disruption Lab at Gies College of Business, University of Illinois Urbana-Champaign. The fastest way to reach the maintainers about anything is the public issue tracker.
 
 ## Report a bug or request a feature

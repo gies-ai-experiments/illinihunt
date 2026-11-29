@@ -68,6 +68,25 @@ for p in /about.md /contact.md /privacy.md /docs.md /developers.md; do
   chk "$p is text/markdown"               text/markdown "$(ctype "$HOST$p")"
 done
 
+echo "== 5b. AEO: per-route HTML, dated counts, crawler policy =="
+chk "/trending canonical is itself"       0 "$(curl -s -m 25 "$HOST/trending" | grep -q '<link rel="canonical" href="https://illinihunt.org/trending"' && echo 0 || echo 1)"
+pid=$(curl -s -m 25 "$HOST/sitemap.xml" | grep -o 'https://illinihunt.org/project/[0-9a-f-]*' | head -1)
+chk "sitemap lists a project URL"         0 "$([ -n "$pid" ] && echo 0 || echo 1)"
+chk "sitemap has lastmod"                 0 "$(curl -s -m 25 "$HOST/sitemap.xml" | grep -q '<lastmod>' && echo 0 || echo 1)"
+chk "sitemap drops /submit"               0 "$(curl -s -m 25 "$HOST/sitemap.xml" | grep -q '/submit<' && echo 1 || echo 0)"
+if [ -n "$pid" ]; then
+  pbody=$(curl -s -m 25 "${pid/https:\/\/illinihunt.org/$HOST}")
+  chk "project page canonical is itself"  0 "$(printf '%s' "$pbody" | grep -q "<link rel=\"canonical\" href=\"$pid\"" && echo 0 || echo 1)"
+  chk "project page has its own h1"       0 "$(printf '%s' "$pbody" | grep -q '<article>' && echo 0 || echo 1)"
+fi
+chk "/llms.txt counts are dated"          0 "$(curl -s -m 25 "$HOST/llms.txt" | grep -q 'As of [A-Z][a-z]* 20[0-9][0-9], the catalog' && echo 0 || echo 1)"
+chk "homepage first h2 is a question"     0 "$(printf '%s' "$home" | grep -o '<h2[^>]*>[^<]*' | head -1 | grep -q '?$' && echo 0 || echo 1)"
+robots=$(curl -s -m 25 "$HOST/robots.txt")
+chk "robots names GPTBot and ClaudeBot"   0 "$(printf '%s' "$robots" | grep -q '^User-agent: GPTBot' && printf '%s' "$robots" | grep -q '^User-agent: ClaudeBot' && echo 0 || echo 1)"
+chk "robots repeats Disallow in allow group" 2 "$(printf '%s' "$robots" | grep -c '^Disallow: /admin$')"
+chk "robots blocks CCBot group"           0 "$(printf '%s' "$robots" | grep -q '^User-agent: CCBot' && echo 0 || echo 1)"
+chk "robots has no Host: line"            0 "$(printf '%s' "$robots" | grep -qi '^Host:' && echo 1 || echo 0)"
+
 echo "== 6. API index on the web host, real 404 for non-existent API paths =="
 chk "$HOST/api is JSON"                   application/json "$(ctype "$HOST/api")"
 chk "$HOST/api names the API base URL"    0 "$(curl -s -m 25 "$HOST/api" | python3 -c "

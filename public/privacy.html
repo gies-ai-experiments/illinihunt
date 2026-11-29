@@ -44,6 +44,7 @@ pre{background:#0A1428;border:1px solid rgba(255,255,255,.09);border-radius:.5re
   padding:.9rem 1rem;overflow-x:auto}
 pre code{background:none;padding:0;font-size:.83rem}
 strong{color:#E2E8F0}
+.updated{color:#64748B;font-size:.85rem;margin:-.5rem 0 1.5rem}
 footer{margin-top:3rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.1);
   color:#64748B;font-size:.83rem}
 footer a{color:#94A3B8}
@@ -58,6 +59,7 @@ footer a{color:#94A3B8}
 <main>
 <h1>IlliniHunt Privacy</h1>
 <p class="lede">What data IlliniHunt collects, what is shown publicly, what is never exposed through the API, and how to have your data removed.</p>
+<p class="updated">Updated <time datetime="2026-11-29">November 29, 2026</time></p>
 <p>This page describes what IlliniHunt stores about you and what it makes public. It is written to be read, not to be survived. IlliniHunt is a community project run by the Disruption Lab at Gies College of Business; it is not a University of Illinois service, and this page is not a university privacy notice.</p>
 <h2>What is collected</h2>
 <p>When you sign in, IlliniHunt receives your name, your @illinois.edu email address, and your Microsoft Entra ID object identifier from the university's identity provider. It does not receive or store your password. If you fill in a profile, it also stores whatever you choose to put there: username, bio, department, year of study, avatar image, and links to your own site, GitHub, or LinkedIn.</p>
@@ -72,7 +74,7 @@ footer a{color:#94A3B8}
 <h2>Cookies</h2>
 <p>IlliniHunt does not set advertising or tracking cookies. Sign-in state is held in your browser's local storage by the Microsoft authentication library so that you are not asked to sign in on every page.</p>
 <h2>Retention and removal</h2>
-<p>Content stays until you remove it. You can delete your projects, comments, and collections from your dashboard at any time. To have your profile and everything attached to it deleted, follow the instructions on the <a href="/contact">contact page</a>. Deleted projects stop appearing in the catalog and in the API.</p>
+<p>Content stays until you remove it. You can delete your projects, comments, and collections from your dashboard at any time. To have your profile and everything attached to it deleted, follow the instructions on the <a href="/contact">contact page</a>. Deleted projects leave the live catalog and the API at once. Each project also has a plain HTML copy that search engines and AI tools read, and that copy is replaced the next time the site is rebuilt. To have it removed sooner, open an issue as described on the <a href="/contact">contact page</a> and the maintainers will rebuild the site.</p>
 <h2>Changes</h2>
 <p>Material changes to this page will be recorded in the public repository at <a href="https://github.com/gies-ai-experiments/illinihunt">https://github.com/gies-ai-experiments/illinihunt</a>, so the history of what this page said is auditable.</p>
 </main>

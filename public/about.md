@@ -2,6 +2,8 @@
 
 What IlliniHunt is, who runs it, who can post, and how projects are ranked.
 
+Updated November 29, 2026.
+
 IlliniHunt is a launch board for the University of Illinois Urbana-Champaign. Students, faculty, and staff post the apps, startups, research tools, and side projects they have built, and the campus community upvotes and comments on them. Think Product Hunt, scoped to one university.
 
 The site exists because good work at Illinois is scattered across course repositories, club Slack channels, demo days, and lab pages, and none of those are searchable from outside. IlliniHunt gives a project one durable public URL, a category, a description, and a vote count, so that someone looking for what the campus has built can find it in one place.

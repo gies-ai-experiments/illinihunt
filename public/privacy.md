@@ -2,6 +2,8 @@
 
 What data IlliniHunt collects, what is shown publicly, what is never exposed through the API, and how to have your data removed.
 
+Updated November 29, 2026.
+
 This page describes what IlliniHunt stores about you and what it makes public. It is written to be read, not to be survived. IlliniHunt is a community project run by the Disruption Lab at Gies College of Business; it is not a University of Illinois service, and this page is not a university privacy notice.
 
 ## What is collected
@@ -30,7 +32,7 @@ IlliniHunt does not set advertising or tracking cookies. Sign-in state is held i
 
 ## Retention and removal
 
-Content stays until you remove it. You can delete your projects, comments, and collections from your dashboard at any time. To have your profile and everything attached to it deleted, follow the instructions on the [contact page](/contact). Deleted projects stop appearing in the catalog and in the API.
+Content stays until you remove it. You can delete your projects, comments, and collections from your dashboard at any time. To have your profile and everything attached to it deleted, follow the instructions on the [contact page](/contact). Deleted projects leave the live catalog and the API at once. Each project also has a plain HTML copy that search engines and AI tools read, and that copy is replaced the next time the site is rebuilt. To have it removed sooner, open an issue as described on the [contact page](/contact) and the maintainers will rebuild the site.
 
 ## Changes
 

@@ -2,6 +2,8 @@
 
 IlliniHunt REST API reference: base URL, public endpoints, parameters, pagination, rate limits, JSON error format, and the authentication model.
 
+Updated November 29, 2026.
+
 IlliniHunt publishes a read-only public API over its catalog of University of Illinois Urbana-Champaign projects. No key, no signup, no quota form. This page is the human-readable reference; the machine-readable contract is [openapi.json](/openapi.json).
 
 ## Base URL

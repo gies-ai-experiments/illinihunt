@@ -250,7 +250,7 @@ export function ProjectGrid({ selectedCategory: externalCategory }: ProjectGridP
           <div className="flex-1 w-full">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
+              <Input aria-label="Search projects"
                 id="search-projects"
                 placeholder="Search by name, description, or technology..."
                 className="pl-10 h-11 text-base"
@@ -266,7 +266,7 @@ export function ProjectGrid({ selectedCategory: externalCategory }: ProjectGridP
                 value={selectedCategory}
                 onValueChange={(value) => setSelectedCategory(value)}
               >
-                <SelectTrigger className="h-11">
+                <SelectTrigger aria-label="Filter by category" className="h-11">
                   <Filter className="h-4 w-4 mr-2 text-gray-500" />
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
@@ -298,7 +298,7 @@ export function ProjectGrid({ selectedCategory: externalCategory }: ProjectGridP
                 value={sortBy}
                 onValueChange={(value: 'recent' | 'popular' | 'trending') => setSortBy(value)}
               >
-                <SelectTrigger className="h-11">
+                <SelectTrigger aria-label="Sort projects" className="h-11">
                   {sortBy === 'trending' && <Flame className="h-4 w-4 mr-1 text-orange-500 flex-shrink-0" />}
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
