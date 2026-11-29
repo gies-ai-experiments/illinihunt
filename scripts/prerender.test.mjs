@@ -74,6 +74,8 @@ describe('buildConfig', () => {
     expect(routes.indexOf(`/project/${id(1)}`)).toBeLessThan(routes.indexOf('/project/*'))
     expect(cfg.routes.find((r) => r.route === '/trending').rewrite).toBe('/trending.html')
     expect(cfg.responseOverrides).toEqual(BASE.responseOverrides)
+    // MSAL silent renewal frames the site root from the same origin; other sites stay blocked.
+    expect(cfg.globalHeaders['Content-Security-Policy']).toContain("frame-ancestors 'self'")
   })
   it('stays under the 20 KB SWA limit by keeping the newest projects', () => {
     const projects = Array.from({ length: 600 }, (_, n) => cleanProject(raw(n + 1)))

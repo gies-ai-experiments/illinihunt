@@ -1,3 +1,4 @@
+import { validProfileUrl } from '../lib/profile-url.js'
 import { Router } from 'express'
 import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma.js'
@@ -72,6 +73,9 @@ router.post('/', requireAuth, async (req, res) => {
   if (!user) return
 
   const body = req.body as Record<string, unknown>
+  for (const field of ["image_url", "github_url", "website_url"]) {
+    if (!validProfileUrl(body[field], field)) return res.status(400).json({ error: `Invalid ${field}` })
+  }
   // Whitelist editable fields; never accept user_id, vote counts, status from client.
   const data: Prisma.projectsCreateInput = {
     name: String(body.name ?? '').trim(),
@@ -110,6 +114,9 @@ router.put('/:id', requireAuth, async (req, res) => {
   }
 
   const body = req.body as Record<string, unknown>
+  for (const field of ["image_url", "github_url", "website_url"]) {
+    if (!validProfileUrl(body[field], field)) return res.status(400).json({ error: `Invalid ${field}` })
+  }
   const data: Prisma.projectsUpdateInput = {}
   if (typeof body.name === 'string') data.name = body.name.trim()
   if (typeof body.tagline === 'string') data.tagline = body.tagline.trim()

@@ -1,3 +1,4 @@
+import { sanitizeUrl } from '@/lib/sanitize'
 import { useState, useEffect } from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -205,25 +206,25 @@ export function UserProfilePage() {
 
                   {/* Social Links */}
                   <div className="flex flex-wrap gap-3">
-                    {profile.website_url && (
+                    {sanitizeUrl(profile.website_url) && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={profile.website_url} target="_blank" rel="noopener noreferrer">
+                        <a href={sanitizeUrl(profile.website_url)} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4 mr-2" />
                           Website
                         </a>
                       </Button>
                     )}
-                    {profile.github_url && (
+                    {sanitizeUrl(profile.github_url) && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={profile.github_url} target="_blank" rel="noopener noreferrer">
+                        <a href={sanitizeUrl(profile.github_url)} target="_blank" rel="noopener noreferrer">
                           <Github className="w-4 h-4 mr-2" />
                           GitHub
                         </a>
                       </Button>
                     )}
-                    {profile.linkedin_url && (
+                    {sanitizeUrl(profile.linkedin_url) && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={profile.linkedin_url} target="_blank" rel="noopener noreferrer">
+                        <a href={sanitizeUrl(profile.linkedin_url)} target="_blank" rel="noopener noreferrer">
                           <Linkedin className="w-4 h-4 mr-2" />
                           LinkedIn
                         </a>

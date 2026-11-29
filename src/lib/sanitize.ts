@@ -22,7 +22,7 @@ export function sanitizeContent(content: string): string {
 /**
  * Sanitizes URLs to prevent javascript: and data: schemes
  */
-export function sanitizeUrl(url: string): string {
+export function sanitizeUrl(url: string | null | undefined): string {
   if (!url) return ''
   
   const trimmedUrl = url.trim()
@@ -38,7 +38,7 @@ export function sanitizeUrl(url: string): string {
   }
   
   // Only allow http, https, and mailto
-  if (trimmedUrl.match(/^https?:\/\//) || trimmedUrl.match(/^mailto:/)) {
+  if (/^https?:\/\//i.test(trimmedUrl) || /^mailto:/i.test(trimmedUrl)) {
     return trimmedUrl
   }
   

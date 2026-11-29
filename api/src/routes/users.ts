@@ -1,3 +1,4 @@
+import { validProfileUrl } from '../lib/profile-url.js'
 import { Router } from 'express'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma.js'
@@ -108,6 +109,9 @@ router.put('/me', requireAuth, async (req, res) => {
   if (!user) return
 
   const body = req.body as Record<string, unknown>
+  for (const field of ["avatar_url", "github_url", "linkedin_url", "website_url"]) {
+    if (!validProfileUrl(body[field], field)) return res.status(400).json({ error: `Invalid ${field}` })
+  }
   const data: Prisma.usersUpdateInput = {}
   const allowedYears = new Set(['Freshman', 'Sophomore', 'Junior', 'Senior', 'Graduate', 'Staff', 'Faculty'])
 
