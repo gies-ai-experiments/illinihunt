@@ -205,9 +205,6 @@ router.post('/:id/comments', requireAuth, async (req, res) => {
   if (!user) return
 
   const body = req.body as Record<string, unknown>
-  for (const field of ["image_url", "github_url", "website_url"]) {
-    if (!validProfileUrl(body[field], field)) return res.status(400).json({ error: `Invalid ${field}` })
-  }
   const content = String(body.content ?? '').trim()
   if (!content) return res.status(400).json({ error: 'content required' })
 

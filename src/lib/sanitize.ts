@@ -38,7 +38,7 @@ export function sanitizeUrl(url: string): string {
   }
   
   // Only allow http, https, and mailto
-  if (trimmedUrl.match(/^https?:\/\//) || trimmedUrl.match(/^mailto:/)) {
+  if (/^https?:\/\//i.test(trimmedUrl) || /^mailto:/i.test(trimmedUrl)) {
     return trimmedUrl
   }
   
