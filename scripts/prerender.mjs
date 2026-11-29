@@ -22,8 +22,8 @@
 // shell and the sitemap lists only static pages. It never invents counts.
 //
 // Env:
-//   PRERENDER_API      API base (default https://illinihunt.azurewebsites.net/api)
-//   PRERENDER_FIXTURE  path to a JSON file {projects, stats, trending} used instead of
+//   PRERENDER_API      API base; else VITE_API_URL; else https://illinihunt.azurewebsites.net/api
+//   PRERENDER_FIXTURE  path to a JSON file {projects, stats} used instead of
 //                      the network (tests)
 //   PRERENDER_DIST     output dir (default ./dist)
 //   PRERENDER_NOW      ISO date to use as "today" (tests)
@@ -34,7 +34,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.resolve(process.env.PRERENDER_DIST || path.join(ROOT, 'dist'))
-const API = (process.env.PRERENDER_API || 'https://illinihunt.azurewebsites.net/api').replace(/\/$/, '')
+// Same API the app is built against (VITE_API_URL), so the HTML and the app agree.
+const API = (process.env.PRERENDER_API || process.env.VITE_API_URL || 'https://illinihunt.azurewebsites.net/api').replace(/\/$/, '')
 const SITE = 'https://illinihunt.org'
 const CONFIG_LIMIT = 19_500 // bytes; SWA rejects a config over 20 KB
 const NOW = process.env.PRERENDER_NOW ? new Date(process.env.PRERENDER_NOW) : new Date()
@@ -85,6 +86,7 @@ export function cleanProject(p) {
     github: safeUrl(p.github_url),
     image: safeUrl(p.image_url),
     votes: Number.isFinite(p.upvotes_count) ? p.upvotes_count : 0,
+    comments: Number.isFinite(p.comments_count) ? p.comments_count : 0,
     created: toDate(p.created_at),
     updated: toDate(p.updated_at) || toDate(p.created_at),
   }
@@ -106,19 +108,35 @@ async function loadData() {
     projects.push(...(page.projects || []))
     if (!page.projects?.length || projects.length >= (page.total ?? 0)) break
   }
-  // Counts and trending are optional: a failure drops only that part, never the projects.
-  const [stats, trending] = await Promise.allSettled([
-    getJson(`${API}/stats`),
-    getJson(`${API}/stats/trending?limit=30`),
-  ])
-  for (const [name, r] of [['stats', stats], ['trending', trending]]) {
-    if (r.status === 'rejected') console.warn(`prerender: ${name} unavailable (${r.reason?.message})`)
+  // Counts are optional: a failure drops only the counts, never the projects.
+  let stats = null
+  try {
+    stats = await getJson(`${API}/stats`)
+  } catch (err) {
+    console.warn(`prerender: stats unavailable (${err.message})`)
   }
-  return {
-    projects,
-    stats: stats.status === 'fulfilled' ? stats.value : null,
-    trending: trending.status === 'fulfilled' ? trending.value.projects || [] : [],
+  return { projects, stats }
+}
+
+// Same window and score as the live /trending page: src/lib/trending.ts,
+// rankByTrending(projects, 'week'). prerender.test.mjs fails if the two disagree.
+const COMMENT_WEIGHT = 2
+const GRAVITY = 1.8
+const GRAVITY_OFFSET = 2
+
+export function rankTrendingWeek(projects, now = new Date()) {
+  const cutoff = new Date(now)
+  cutoff.setDate(cutoff.getDate() - 7)
+  const score = (p) => {
+    const created = p.created || now
+    const ageHours = Math.max(now.getTime() - created.getTime(), 0) / 3_600_000
+    return (p.votes + p.comments * COMMENT_WEIGHT) / Math.pow(ageHours + GRAVITY_OFFSET, GRAVITY)
   }
+  return projects
+    .filter((p) => p.created && p.created >= cutoff)
+    .map((p) => ({ p, s: score(p) }))
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.p)
 }
 
 // ---------------------------------------------------------------- HTML helpers
@@ -225,9 +243,9 @@ ${paras || '            <p>No description yet.</p>'}
 export function trendingPage(template, trending, asOf) {
   const items = trending.map(projectItem).join('\n')
   const inner = `            <h1 style="${H1}">Trending projects on IlliniHunt</h1>
-            <p>These University of Illinois projects are getting the most attention right now. The ranking divides upvotes by (hours since posting + 2) raised to the power 1.5, so recent momentum beats old vote totals.</p>
-            <p style="${MUTED};font-size:.9rem">Ranking as of <time datetime="${asOf.toISOString()}">${longDate(asOf)}</time>. The live page updates continuously.</p>
-            ${items ? `<ol style="padding-left:1.4rem">\n${items}\n            </ol>` : '<p>The trending list is not available right now. <a href="/" style="' + A + '">Browse all projects</a>.</p>'}`
+            <p>University of Illinois projects posted in the last seven days, ranked by momentum. The score is (upvotes + 2 × comments) divided by (hours since posting + 2) raised to the power 1.8, so recent activity beats old vote totals. The live page can also show today, this month, or all time.</p>
+            <p style="${MUTED};font-size:.9rem">This week's ranking as of <time datetime="${asOf.toISOString()}">${longDate(asOf)}</time>. The live page updates continuously.</p>
+            ${items ? `<ol style="padding-left:1.4rem">\n${items}\n            </ol>` : `<p>No projects were posted this week. <a href="/" style="${A}">Browse all projects</a>, newest first.</p>`}`
   const html = setHead(template, {
     title: 'Trending projects — IlliniHunt',
     description: 'University of Illinois projects ranked by recent upvote momentum on IlliniHunt.',
@@ -304,8 +322,7 @@ async function main() {
   const seen = new Set()
   const projects = (data.projects || []).map(cleanProject).filter((p) => p && !seen.has(p.id) && seen.add(p.id))
   projects.sort((a, b) => (b.created?.getTime() ?? 0) - (a.created?.getTime() ?? 0))
-  const byId = new Map(projects.map((p) => [p.id, p]))
-  const trending = (data.trending || []).map(cleanProject).filter((p) => p && byId.has(p.id))
+  const trending = rankTrendingWeek(projects, NOW).slice(0, 30)
   const counts = countsSentence(data.stats, NOW)
 
   const { json, routed } = buildConfig(base, projects)
@@ -322,7 +339,8 @@ async function main() {
   await writeFile(path.join(DIST, 'staticwebapp.config.json'), json)
 
   const lastChange = projects.reduce((m, p) => (p.updated && (!m || p.updated > m) ? p.updated : m), null)
-  await writeFile(path.join(DIST, 'sitemap.xml'), sitemap(routed, lastChange))
+  // Every active project: the config size limit only decides which ones get a static page.
+  await writeFile(path.join(DIST, 'sitemap.xml'), sitemap(projects, lastChange))
 
   const llmsPath = path.join(DIST, 'llms.txt')
   const llms = await readFile(llmsPath, 'utf8')

@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, writeFileSync, copyFileSync, existsSync, rea
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cleanProject, projectPage, buildConfig, sitemap, countsSentence } from './prerender.mjs'
+import { cleanProject, projectPage, buildConfig, sitemap, countsSentence, rankTrendingWeek } from './prerender.mjs'
+import { rankByTrending } from '../src/lib/trending.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TEMPLATE = readFileSync(path.join(ROOT, 'index.html'), 'utf8')
@@ -83,7 +84,34 @@ describe('buildConfig', () => {
   })
 })
 
+describe('trending parity with the live page', () => {
+  it('ranks exactly like rankByTrending(projects, "week")', () => {
+    const now = Date.now()
+    const ago = (h) => new Date(now - h * 3_600_000).toISOString()
+    const rows = [
+      raw(11, { upvotes_count: 3, comments_count: 0, created_at: ago(5) }),
+      raw(12, { upvotes_count: 1, comments_count: 4, created_at: ago(30) }),
+      raw(13, { upvotes_count: 20, comments_count: 1, created_at: ago(150) }),
+      raw(14, { upvotes_count: 50, comments_count: 9, created_at: ago(24 * 9) }), // outside the week
+      raw(15, { upvotes_count: 0, comments_count: 0, created_at: ago(1) }),
+      // Order of 16 vs 17 flips if the exponent is 1.5 instead of 1.8.
+      raw(16, { upvotes_count: 1, comments_count: 0, created_at: ago(0.001) }),
+      raw(17, { upvotes_count: 500, comments_count: 0, created_at: ago(98) }),
+    ]
+    const live = rankByTrending(rows.map((r) => ({ ...r })), 'week').map((r) => r.id)
+    const ours = rankTrendingWeek(rows.map(cleanProject), new Date(now)).map((p) => p.id)
+    expect(ours).toEqual(live)
+    expect(ours).not.toContain(id(14))
+  })
+})
+
 describe('sitemap and counts', () => {
+  it('lists every active project even past the config route limit', () => {
+    const projects = Array.from({ length: 600 }, (_, n) => cleanProject(raw(n + 1)))
+    const { routed } = buildConfig(BASE, projects)
+    expect(routed.length).toBeLessThan(projects.length)
+    expect((sitemap(projects, null).match(/\/project\//g) || []).length).toBe(600)
+  })
   it('lists projects with lastmod and drops /submit', () => {
     const xml = sitemap([cleanProject(raw(4))], new Date('2026-11-01T00:00:00Z'))
     expect(xml).toContain(`<loc>https://illinihunt.org/project/${id(4)}</loc>\n    <lastmod>2026-11-01</lastmod>`)
@@ -133,7 +161,7 @@ describe('prerender end to end (fixture, no network)', () => {
     expect(JSON.parse(readFileSync(path.join(dir, 'staticwebapp.config.json'), 'utf8')).routes.length).toBe(BASE.routes.length)
   })
 
-  it('keeps project pages when only stats and trending fail', async () => {
+  it('keeps project pages when only stats fails, and reads VITE_API_URL', async () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'prerender-'))
     copyFileSync(path.join(ROOT, 'index.html'), path.join(dir, 'index.html'))
     copyFileSync(path.join(ROOT, 'public', 'llms.txt'), path.join(dir, 'llms.txt'))
@@ -150,7 +178,7 @@ describe('prerender end to end (fixture, no network)', () => {
     const { port } = server.address()
     try {
       await new Promise((resolve, reject) => execFile('node', [path.join(ROOT, 'scripts', 'prerender.mjs')], {
-        env: { ...process.env, PRERENDER_DIST: dir, PRERENDER_API: `http://127.0.0.1:${port}/api` },
+        env: { ...process.env, PRERENDER_DIST: dir, PRERENDER_API: '', VITE_API_URL: `http://127.0.0.1:${port}/api` },
       }, (err) => (err ? reject(err) : resolve())))
     } finally {
       server.close()
