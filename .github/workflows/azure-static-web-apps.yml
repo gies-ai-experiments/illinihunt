@@ -7,11 +7,6 @@ on:
     types: [opened, synchronize, reopened, closed]
     branches: [main]
 
-# One production deploy at a time, so an older build can never finish last.
-concurrency:
-  group: swa-production
-  cancel-in-progress: false
-
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
