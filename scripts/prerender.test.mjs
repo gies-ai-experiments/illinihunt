@@ -82,6 +82,16 @@ describe('buildConfig', () => {
     expect(routed.length).toBeGreaterThan(100)
     expect(routed[0].id).toBe(projects[0].id)
   })
+  it('fills the budget in one pass for a very large catalog', () => {
+    const projects = Array.from({ length: 10_000 }, (_, n) => cleanProject(raw(n + 1)))
+    const t = Date.now()
+    const { json, routed } = buildConfig(BASE, projects)
+    expect(Date.now() - t).toBeLessThan(1000)
+    expect(Buffer.byteLength(json)).toBeLessThanOrEqual(19_500)
+    // Nearly full: one more route would not fit.
+    expect(19_500 - Buffer.byteLength(json)).toBeLessThan(Buffer.byteLength(JSON.stringify({ route: `/project/${id(1)}`, rewrite: `/project/${id(1)}.html` })) + 1)
+    expect(routed.map((p) => p.id)).toEqual(projects.slice(0, routed.length).map((p) => p.id))
+  })
 })
 
 describe('trending parity with the live page', () => {
@@ -110,10 +120,12 @@ describe('sitemap and counts', () => {
     const projects = Array.from({ length: 600 }, (_, n) => cleanProject(raw(n + 1)))
     const { routed } = buildConfig(BASE, projects)
     expect(routed.length).toBeLessThan(projects.length)
-    expect((sitemap(projects, null).match(/\/project\//g) || []).length).toBe(600)
+    expect((sitemap(projects).match(/\/project\//g) || []).length).toBe(600)
   })
   it('lists projects with lastmod and drops /submit', () => {
-    const xml = sitemap([cleanProject(raw(4))], new Date('2026-11-01T00:00:00Z'))
+    const xml = sitemap([cleanProject(raw(4))])
+    expect(xml).toContain('<loc>https://illinihunt.org/</loc>\n    <changefreq>') // listing pages: no lastmod
+    expect(xml).toContain('<loc>https://illinihunt.org/trending</loc>\n    <changefreq>')
     expect(xml).toContain(`<loc>https://illinihunt.org/project/${id(4)}</loc>\n    <lastmod>2026-11-01</lastmod>`)
     expect(xml).not.toContain('/submit')
   })
@@ -145,7 +157,7 @@ describe('prerender end to end (fixture, no network)', () => {
     expect(readFileSync(path.join(dir, 'trending.html'), 'utf8')).toContain('<link rel="canonical" href="https://illinihunt.org/trending" />')
     expect(readFileSync(path.join(dir, 'index.html'), 'utf8')).toContain(`href="/project/${id(1)}"`)
     expect(existsSync(path.join(dir, 'project', `${id(3)}.html`))).toBe(false)
-    expect(readFileSync(path.join(dir, 'trending.html'), 'utf8')).toContain('No projects were posted this week.')
+    expect(readFileSync(path.join(dir, 'trending.html'), 'utf8')).toContain("No projects qualified for this week's ranking.")
   })
 
   it('still succeeds with static-only output when the API is down', () => {
@@ -161,7 +173,7 @@ describe('prerender end to end (fixture, no network)', () => {
     expect(llms).not.toMatch(/\d+ active projects/)
     const trending = readFileSync(path.join(dir, 'trending.html'), 'utf8')
     expect(trending).toContain('could not be loaded')
-    expect(trending).not.toContain('No projects were posted this week.')
+    expect(trending).not.toContain('qualified')
     expect(JSON.parse(readFileSync(path.join(dir, 'staticwebapp.config.json'), 'utf8')).routes.length).toBe(BASE.routes.length)
   })
 
@@ -190,5 +202,31 @@ describe('prerender end to end (fixture, no network)', () => {
     expect(existsSync(path.join(dir, 'project', `${id(7)}.html`))).toBe(true)
     expect(readFileSync(path.join(dir, 'sitemap.xml'), 'utf8')).toContain(`/project/${id(7)}`)
     expect(readFileSync(path.join(dir, 'llms.txt'), 'utf8')).not.toMatch(/\d+ active projects/)
+  })
+
+  it('reads VITE_API_URL from .env.local like vite build does', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'prerender-'))
+    const envDir = mkdtempSync(path.join(tmpdir(), 'prerender-env-'))
+    copyFileSync(path.join(ROOT, 'index.html'), path.join(dir, 'index.html'))
+    copyFileSync(path.join(ROOT, 'public', 'llms.txt'), path.join(dir, 'llms.txt'))
+    const server = http.createServer((req, res) => {
+      res.setHeader('content-type', 'application/json')
+      if (req.url.startsWith('/api/stats')) return res.end(JSON.stringify({ projects: 1, users: 3 }))
+      res.end(JSON.stringify({ projects: [raw(8)], total: 1 }))
+    })
+    await new Promise((r) => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    writeFileSync(path.join(envDir, '.env.local'), `VITE_API_URL=http://127.0.0.1:${port}/api\n`)
+    const env = { ...process.env, PRERENDER_DIST: dir, PRERENDER_ENV_DIR: envDir }
+    delete env.PRERENDER_API
+    delete env.VITE_API_URL
+    try {
+      await new Promise((resolve, reject) => execFile('node', [path.join(ROOT, 'scripts', 'prerender.mjs')], { env },
+        (err) => (err ? reject(err) : resolve())))
+    } finally {
+      server.close()
+    }
+    expect(existsSync(path.join(dir, 'project', `${id(8)}.html`))).toBe(true)
+    expect(readFileSync(path.join(dir, 'llms.txt'), 'utf8')).toContain('holds 1 active projects')
   })
 })

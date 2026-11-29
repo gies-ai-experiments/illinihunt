@@ -22,7 +22,8 @@
 // shell and the sitemap lists only static pages. It never invents counts.
 //
 // Env:
-//   PRERENDER_API      API base; else VITE_API_URL; else https://illinihunt.azurewebsites.net/api
+//   PRERENDER_API      API base; else VITE_API_URL as Vite resolves it; else production
+//   PRERENDER_ENV_DIR  directory Vite env files are read from (default repo root; tests)
 //   PRERENDER_FIXTURE  path to a JSON file {projects, stats} used instead of
 //                      the network (tests)
 //   PRERENDER_DIST     output dir (default ./dist)
@@ -34,8 +35,21 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.resolve(process.env.PRERENDER_DIST || path.join(ROOT, 'dist'))
-// Same API the app is built against (VITE_API_URL), so the HTML and the app agree.
-const API = (process.env.PRERENDER_API || process.env.VITE_API_URL || 'https://illinihunt.azurewebsites.net/api').replace(/\/$/, '')
+const DEFAULT_API = 'https://illinihunt.azurewebsites.net/api'
+
+// Same API the app is built against, so the HTML and the app agree. Vite's loadEnv reads
+// .env, .env.local, .env.production(.local) and exported VITE_* vars, exactly as
+// `vite build` does. PRERENDER_API overrides it; PRERENDER_ENV_DIR is for tests.
+export async function resolveApi() {
+  let viteUrl = process.env.VITE_API_URL
+  try {
+    const { loadEnv } = await import('vite')
+    viteUrl = loadEnv('production', process.env.PRERENDER_ENV_DIR || ROOT, 'VITE_').VITE_API_URL || viteUrl
+  } catch (err) {
+    console.warn(`prerender: could not load the Vite env (${err.message}); using the shell env`)
+  }
+  return (process.env.PRERENDER_API || viteUrl || DEFAULT_API).replace(/\/$/, '')
+}
 const SITE = 'https://illinihunt.org'
 const CONFIG_LIMIT = 19_500 // bytes; SWA rejects a config over 20 KB
 const NOW = process.env.PRERENDER_NOW ? new Date(process.env.PRERENDER_NOW) : new Date()
@@ -98,7 +112,7 @@ async function getJson(url) {
   return res.json()
 }
 
-async function loadData() {
+async function loadData(API) {
   if (process.env.PRERENDER_FIXTURE) {
     return JSON.parse(await readFile(process.env.PRERENDER_FIXTURE, 'utf8'))
   }
@@ -255,7 +269,7 @@ export function trendingPage(template, trending, asOf) {
   const inner = `            <h1 style="${H1}">Trending projects on IlliniHunt</h1>
             <p>University of Illinois projects posted in the last seven days, ranked by momentum. The score is (upvotes + 2 × comments) divided by (hours since posting + 2) raised to the power 1.8, so recent activity beats old vote totals. The live page can also show today, this month, or all time.</p>
             <p style="${MUTED};font-size:.9rem">This week's ranking as of <time datetime="${asOf.toISOString()}">${longDate(asOf)}</time>. The live page updates continuously.</p>
-            ${items ? `<ol style="padding-left:1.4rem">\n${items}\n            </ol>` : trending ? `<p>No projects were posted this week. <a href="/" style="${A}">Browse all projects</a>, newest first.</p>` : `<p>The trending list could not be loaded when this page was built. <a href="/" style="${A}">Browse all projects</a>.</p>`}`
+            ${items ? `<ol style="padding-left:1.4rem">\n${items}\n            </ol>` : trending ? `<p>No projects qualified for this week's ranking. <a href="/" style="${A}">Browse all projects</a>, newest first.</p>` : `<p>The trending list could not be loaded when this page was built. <a href="/" style="${A}">Browse all projects</a>.</p>`}`
   const html = setHead(template, {
     title: 'Trending projects — IlliniHunt',
     description: 'University of Illinois projects ranked by recent upvote momentum on IlliniHunt.',
@@ -273,10 +287,12 @@ export function homePage(template, recent, counts) {
   return html.replace('<!--FALLBACK-PROJECTS-->', () => list)
 }
 
-export function sitemap(projects, lastSiteChange) {
+// Listing pages get no lastmod: their content (counts, the weekly window) changes without
+// any project changing, so no project date describes them truthfully.
+export function sitemap(projects) {
   const staticUrls = [
-    ['/', 'daily', '1.0', lastSiteChange],
-    ['/trending', 'daily', '0.9', lastSiteChange],
+    ['/', 'daily', '1.0'],
+    ['/trending', 'daily', '0.9'],
     ['/collections/discover', 'weekly', '0.7'],
     ['/developers', 'monthly', '0.8'],
     ['/docs', 'monthly', '0.7'],
@@ -300,18 +316,26 @@ export function buildConfig(base, projects) {
   if (at < 0) throw new Error('prerender: base config has no /project/* route')
   const trendingIdx = routes.findIndex((r) => r.route === '/trending')
   if (trendingIdx < 0) throw new Error('prerender: base config has no /trending route')
+  const r = routes.map((x, i) => (i === trendingIdx ? { ...x, rewrite: '/trending.html' } : x))
+  const route = (p) => ({ route: `/project/${p.id}`, rewrite: `/project/${p.id}.html` })
   const make = (list) => {
-    const r = routes.map((x, i) => (i === trendingIdx ? { ...x, rewrite: '/trending.html' } : x))
-    r.splice(at, 0, ...list.map((p) => ({ route: `/project/${p.id}`, rewrite: `/project/${p.id}.html` })))
-    return JSON.stringify({ ...base, routes: r })
+    const out = r.slice()
+    out.splice(at, 0, ...list.map(route))
+    return JSON.stringify({ ...base, routes: out })
   }
-  let kept = projects.length
-  let out = make(projects)
-  while (Buffer.byteLength(out) > CONFIG_LIMIT && kept > 0) {
-    kept -= 1
-    out = make(projects.slice(0, kept))
+  // One pass: each added route costs its own JSON plus one comma. Newest projects first.
+  const baseBytes = Buffer.byteLength(make([]))
+  if (baseBytes > CONFIG_LIMIT) throw new Error('prerender: base config alone exceeds the SWA size limit')
+  let budget = CONFIG_LIMIT - baseBytes
+  let kept = 0
+  for (const p of projects) {
+    const cost = Buffer.byteLength(JSON.stringify(route(p))) + 1
+    if (cost > budget) break
+    budget -= cost
+    kept += 1
   }
-  if (Buffer.byteLength(out) > CONFIG_LIMIT) throw new Error('prerender: base config alone exceeds the SWA size limit')
+  const out = make(projects.slice(0, kept))
+  if (Buffer.byteLength(out) > CONFIG_LIMIT) throw new Error('prerender: config size budget miscalculated')
   return { json: out, routed: projects.slice(0, kept) }
 }
 
@@ -324,7 +348,7 @@ async function main() {
 
   let data = { projects: [], stats: null, trendingPool: null }
   try {
-    data = await loadData()
+    data = await loadData(await resolveApi())
   } catch (err) {
     console.warn(`prerender: API unavailable, writing static-only output (${err.message})`)
   }
@@ -349,9 +373,8 @@ async function main() {
   await writeFile(path.join(DIST, 'index.html'), homePage(template, projects.slice(0, 12), counts))
   await writeFile(path.join(DIST, 'staticwebapp.config.json'), json)
 
-  const lastChange = projects.reduce((m, p) => (p.updated && (!m || p.updated > m) ? p.updated : m), null)
   // Every active project: the config size limit only decides which ones get a static page.
-  await writeFile(path.join(DIST, 'sitemap.xml'), sitemap(projects, lastChange))
+  await writeFile(path.join(DIST, 'sitemap.xml'), sitemap(projects))
 
   const llmsPath = path.join(DIST, 'llms.txt')
   const llms = await readFile(llmsPath, 'utf8')
