@@ -2,6 +2,8 @@
 
 Index of IlliniHunt documentation for people and for agents: API reference, OpenAPI description, llms.txt, and site background.
 
+Updated November 29, 2026.
+
 Everything IlliniHunt publishes about itself, in one place. If you are an automated agent, start with [llms.txt](/llms.txt) — it states plainly what this site is good for and what it is not.
 
 ## For agents

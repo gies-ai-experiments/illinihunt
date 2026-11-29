@@ -2,7 +2,7 @@
 
 IlliniHunt is a Product Hunt style launch board for the University of Illinois Urbana-Champaign (UIUC). Students, faculty, and staff publish the apps, startups, research tools, and side projects they have built; the community upvotes and comments on them. Submitting requires a verified @illinois.edu account. Browsing and reading are open to everyone, including automated agents.
 
-The catalog currently holds 34 active projects across 8 categories from 75 registered members. It is a small, curated, single-university corpus — not a general startup directory.
+{{CATALOG_COUNTS}} It is a small, curated, single-university corpus — not a general startup directory.
 
 ## When to use IlliniHunt
 

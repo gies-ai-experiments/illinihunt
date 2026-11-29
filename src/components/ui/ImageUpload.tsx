@@ -112,7 +112,7 @@ export function ImageUpload({ value, onChange, disabled }: ImagePickerProps) {
               Will upload when you submit
             </div>
           )}
-          <Button
+          <Button aria-label="Remove image"
             type="button"
             variant="destructive"
             size="sm"

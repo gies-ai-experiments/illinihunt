@@ -2,6 +2,8 @@
 
 What data IlliniHunt collects, what is shown publicly, what is never exposed through the API, and how to have your data removed.
 
+Updated November 29, 2026.
+
 This page describes what IlliniHunt stores about you and what it makes public. It is written to be read, not to be survived. IlliniHunt is a community project run by the Disruption Lab at Gies College of Business; it is not a University of Illinois service, and this page is not a university privacy notice.
 
 ## What is collected

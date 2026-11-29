@@ -18,6 +18,9 @@ SITE = "https://illinihunt.org"
 API = "https://illinihunt.azurewebsites.net"
 REPO = "https://github.com/gies-ai-experiments/illinihunt"
 
+# Shown as "Updated <date>" on every page. Change it when you change a page body.
+UPDATED = "2026-11-29"
+
 # --------------------------------------------------------------------------
 # Page content. Body is a light markdown subset: ## headings, - bullets,
 # ``` fences, blank-line-separated paragraphs, [text](url) and `code` inline.
@@ -364,6 +367,7 @@ pre{background:#0A1428;border:1px solid rgba(255,255,255,.09);border-radius:.5re
   padding:.9rem 1rem;overflow-x:auto}
 pre code{background:none;padding:0;font-size:.83rem}
 strong{color:#E2E8F0}
+.updated{color:#64748B;font-size:.85rem;margin:-.5rem 0 1.5rem}
 footer{margin-top:3rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.1);
   color:#64748B;font-size:.83rem}
 footer a{color:#94A3B8}
@@ -378,6 +382,13 @@ NAV = [
     ("/contact", "Contact"),
     ("/privacy", "Privacy"),
 ]
+
+
+def updated_label():
+    y, m, d = (int(x) for x in UPDATED.split("-"))
+    months = ["January", "February", "March", "April", "May", "June", "July",
+              "August", "September", "October", "November", "December"]
+    return f"{months[m - 1]} {d}, {y}"
 
 
 def page_html(slug, title, description, body, canonical):
@@ -410,6 +421,7 @@ def page_html(slug, title, description, body, canonical):
 <main>
 <h1>{html.escape(title)}</h1>
 <p class="lede">{html.escape(description)}</p>
+<p class="updated">Updated <time datetime="{UPDATED}">{updated_label()}</time></p>
 {md_to_html(body)}
 </main>
 <footer>
@@ -424,7 +436,7 @@ IlliniHunt · Disruption Lab, Gies College of Business, University of Illinois U
 
 def page_md(title, description, body, canonical):
     links = "\n".join(f"- [{t}]({SITE}{h})" for h, t in NAV if h != canonical)
-    return f"# {title}\n\n{description}\n\n{body}\n\n## Elsewhere on IlliniHunt\n\n{links}\n"
+    return f"# {title}\n\n{description}\n\nUpdated {updated_label()}.\n\n{body}\n\n## Elsewhere on IlliniHunt\n\n{links}\n"
 
 
 def main():

@@ -183,7 +183,7 @@ export function AddToCollectionModal({
           <h2 className="text-lg font-semibold text-gray-900">
             Add to Collection
           </h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button aria-label="Close" variant="ghost" size="sm" onClick={onClose}>
             <X className="w-4 h-4" />
           </Button>
         </div>
@@ -201,7 +201,7 @@ export function AddToCollectionModal({
               {showCreateForm ? (
                 <form onSubmit={handleCreateCollection} className="space-y-4 p-4 bg-gray-50 rounded-lg">
                   <div>
-                    <Input
+                    <Input aria-label="Collection name"
                       placeholder="Collection name"
                       value={newCollectionName}
                       onChange={(e) => setNewCollectionName(e.target.value)}
@@ -209,7 +209,7 @@ export function AddToCollectionModal({
                     />
                   </div>
                   <div>
-                    <Input
+                    <Input aria-label="Collection description (optional)"
                       placeholder="Description (optional)"
                       value={newCollectionDescription}
                       onChange={(e) => setNewCollectionDescription(e.target.value)}

@@ -48,7 +48,7 @@ Everything lives in resource group `DL_ResourceGroup_01` (subscription
 
 | Concern | Azure resource | Notes |
 |---|---|---|
-| Frontend host | Static Web App `illinihunt-dev` | Vite build; SPA fallback in `staticwebapp.config.json` |
+| Frontend host | Static Web App `illinihunt-dev` | Vite build; SPA routes in `staticwebapp.config.base.json` (build generates `dist/staticwebapp.config.json`, see `scripts/prerender.mjs`) |
 | API host | App Service `illinihunt` | Linux; currently a **container** from ACR |
 | API image registry | ACR `illinihuntdevacr` | repo `illinihunt-api`, webhook `illinihuntapicd` |
 | Database | `illinihunt` DB on **shared** `dl-postgresqlserver-01` (PG18) | scoped role `illinihunt_user`; server shared with MindForum |

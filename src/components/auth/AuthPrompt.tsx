@@ -204,7 +204,7 @@ export function AuthPrompt({ actionRequired = 'vote and submit projects', onClos
                 <p className="text-sm text-gray-600">Get a secure link sent to your Illinois email</p>
               </div>
               <form onSubmit={handleEmailSignIn} className="space-y-3">
-                <Input
+                <Input aria-label="Illinois email address"
                   type="email"
                   placeholder="you@illinois.edu"
                   value={email}

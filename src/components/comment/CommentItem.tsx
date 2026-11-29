@@ -269,7 +269,7 @@ export function CommentItem({
             {isOwner && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-auto p-1">
+                  <Button aria-label="Comment actions" variant="ghost" size="sm" className="h-auto p-1">
                     <MoreHorizontal className="w-4 h-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -290,7 +290,7 @@ export function CommentItem({
           {/* Content */}
           {isEditing ? (
             <div className="space-y-2">
-              <textarea
+              <textarea aria-label="Edit comment"
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 className="w-full p-2 border border-white/10 rounded resize-none bg-midnight-800 text-foreground focus:ring-1 focus:ring-uiuc-orange focus:border-uiuc-orange outline-none"

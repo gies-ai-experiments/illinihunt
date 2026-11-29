@@ -43,6 +43,16 @@
 > devDependency, so a dev machine and the CI runner both resolve it by hoisting out of
 > `api/node_modules` — but `api/Dockerfile` has no parent to hoist from, so an included test
 > file fails the image build and nothing else catches it.
+>
+> **`staticwebapp.config.json` is generated (2026-11-29).** Edit `staticwebapp.config.base.json`.
+> `npm run build` ends with `node scripts/prerender.mjs`, which reads the public read API and
+> writes `dist/staticwebapp.config.json` (base + one exact `/project/<id>` route per active
+> project, before the `/project/*` SPA catch-all), `dist/project/<id>.html`, `dist/trending.html`,
+> `dist/sitemap.xml` and the dated counts in `dist/index.html` and `dist/llms.txt`. SWA caps the
+> config at 20 KB; the script keeps the newest projects under 19.5 KB (about 190 routes) and the
+> rest fall back to the SPA shell. A project hidden by moderation stays in the prerendered HTML
+> until the next deploy. If the API is down at build time the build still passes, with
+> static-only output.
 
 
 > **Migrated off Supabase + Vercel (2026-06).** The app no longer uses Supabase or Vercel. Auth is Microsoft Entra ID (UIUC tenant) via MSAL; data is a dedicated `illinihunt` database on the shared `dl-postgresqlserver-01` server; images are in Azure Blob `illinihuntdevsa`. The React SPA talks to a new Express API (`api/` subdir), never to the DB directly. Old `illinihunt-dev-db` Postgres is retained temporarily for rollback. See [`docs/superpowers/specs/2026-05-26-azure-migration-design.md`](docs/superpowers/specs/2026-05-26-azure-migration-design.md).
@@ -139,7 +149,7 @@ cd api && npm run prisma:generate
   profiles leaking afterwards.
 - Verification script: `scripts/verify-agentic.sh <host>` — 58 assertions, every one a live
   request, all passing as of 2026-08-23. Re-run it after any change to
-  `staticwebapp.config.json`, the public pages, or the API's public endpoints.
+  `staticwebapp.config.base.json`, `scripts/prerender.mjs`, the public pages, or the API's public endpoints.
 
 ### 2026-06-06
 - Completed: **Full Supabase+Vercel → Azure migration, then consolidated onto shared lab infra.** (1) Built new Express+Prisma API (`api/`), Entra ID auth (MSAL redirect flow), 50+ endpoints replacing all Supabase SDK + 19 RPCs. (2) Migrated data to a dedicated `illinihunt` DB on shared `dl-postgresqlserver-01` (PG18) with scoped role `illinihunt_user` — 73 users/34 projects/99 votes verified, `entra_oid` linkage preserved. (3) Migrated 38 images Supabase Storage → Azure Blob `illinihuntdevsa`, rewrote 23 image URLs. (4) API runs on **App Service `illinihunt`** (container from ACR `illinihuntdevacr`, debian-slim for Prisma/OpenSSL3), replacing the initial Container Apps deploy (deleted). (5) Frontend on **Azure Static Web Apps**. (6) CI/CD: `git push` → GH Actions builds API image → ACR → webhook → App Service auto-pull; SWA workflow for frontend. (7) Moved ACR/Storage/SWA into `DL_ResourceGroup_01`; deleted Container App+env+Log-Analytics workspace. Debugging notes: terser broke shadcn `Avatar` cross-chunk re-export → switched Vite to esbuild minifier + dropped manualChunks; `supabase.ts` now a lazy throwing-stub so missing Supabase env doesn't crash boot; `main.tsx` env guard now requires Azure vars; popup auth hit `block_nested_popups` → redirect flow; Entra scope is `Files.Read` (pre-existing, works) not `access_as_user`.
