@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, execFile } from 'node:child_process'
+import http from 'node:http'
 import { mkdtempSync, readFileSync, writeFileSync, copyFileSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -51,6 +52,16 @@ describe('projectPage', () => {
     expect(html).not.toContain('<script>alert(1)')
     expect(html).toContain('"datePublished"')
     expect(html).toContain('/src/main.tsx') // still boots the SPA
+  })
+})
+
+describe('literal insertion', () => {
+  it('keeps $ sequences in project text unchanged', () => {
+    const p = cleanProject(raw(5, { name: 'Budget $$ $& $1', tagline: "$' and $`" }))
+    const html = projectPage(TEMPLATE, p)
+    expect(html).toContain('<title>Budget $$ $&amp; $1 — IlliniHunt</title>')
+    expect(html).toContain('<h1 style="color:#fff;font-size:1.85rem;line-height:1.2;margin:0 0 .75rem">Budget $$ $&amp; $1</h1>')
+    expect(html).toContain('$&#39; and $`')
   })
 })
 
@@ -120,5 +131,32 @@ describe('prerender end to end (fixture, no network)', () => {
     expect(llms).not.toContain('{{CATALOG_COUNTS}}')
     expect(llms).not.toMatch(/\d+ active projects/)
     expect(JSON.parse(readFileSync(path.join(dir, 'staticwebapp.config.json'), 'utf8')).routes.length).toBe(BASE.routes.length)
+  })
+
+  it('keeps project pages when only stats and trending fail', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'prerender-'))
+    copyFileSync(path.join(ROOT, 'index.html'), path.join(dir, 'index.html'))
+    copyFileSync(path.join(ROOT, 'public', 'llms.txt'), path.join(dir, 'llms.txt'))
+    const server = http.createServer((req, res) => {
+      if (req.url.startsWith('/api/projects')) {
+        res.setHeader('content-type', 'application/json')
+        res.end(JSON.stringify({ projects: [raw(7)], total: 1 }))
+      } else {
+        res.statusCode = 500
+        res.end('{}')
+      }
+    })
+    await new Promise((r) => server.listen(0, '127.0.0.1', r))
+    const { port } = server.address()
+    try {
+      await new Promise((resolve, reject) => execFile('node', [path.join(ROOT, 'scripts', 'prerender.mjs')], {
+        env: { ...process.env, PRERENDER_DIST: dir, PRERENDER_API: `http://127.0.0.1:${port}/api` },
+      }, (err) => (err ? reject(err) : resolve())))
+    } finally {
+      server.close()
+    }
+    expect(existsSync(path.join(dir, 'project', `${id(7)}.html`))).toBe(true)
+    expect(readFileSync(path.join(dir, 'sitemap.xml'), 'utf8')).toContain(`/project/${id(7)}`)
+    expect(readFileSync(path.join(dir, 'llms.txt'), 'utf8')).not.toMatch(/\d+ active projects/)
   })
 })

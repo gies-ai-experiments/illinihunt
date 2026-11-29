@@ -3,6 +3,10 @@ name: Deploy frontend to Azure Static Web Apps
 on:
   push:
     branches: [main, azure-migration]
+  # Nightly prerender refresh: .github/workflows/nightly-prerender.yml on main dispatches this
+  # with --ref azure-migration (schedule triggers only run from the default branch).
+  # Maintainers can also run it by hand after a takedown.
+  workflow_dispatch: {}
   pull_request:
     types: [opened, synchronize, reopened, closed]
     branches: [main]

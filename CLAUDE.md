@@ -50,8 +50,10 @@
 > project, before the `/project/*` SPA catch-all), `dist/project/<id>.html`, `dist/trending.html`,
 > `dist/sitemap.xml` and the dated counts in `dist/index.html` and `dist/llms.txt`. SWA caps the
 > config at 20 KB; the script keeps the newest projects under 19.5 KB (about 190 routes) and the
-> rest fall back to the SPA shell. A project hidden by moderation stays in the prerendered HTML
-> until the next deploy. If the API is down at build time the build still passes, with
+> rest fall back to the SPA shell. A deleted or hidden project stays in the prerendered HTML
+> until the next build: `nightly-prerender.yml` (on `main`) dispatches this branch's SWA
+> workflow every night, and after a takedown run it by hand:
+> `gh workflow run azure-static-web-apps.yml --ref azure-migration`. If the API is down at build time the build still passes, with
 > static-only output.
 
 

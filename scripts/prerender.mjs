@@ -106,18 +106,27 @@ async function loadData() {
     projects.push(...(page.projects || []))
     if (!page.projects?.length || projects.length >= (page.total ?? 0)) break
   }
-  const [stats, trending] = await Promise.all([
+  // Counts and trending are optional: a failure drops only that part, never the projects.
+  const [stats, trending] = await Promise.allSettled([
     getJson(`${API}/stats`),
     getJson(`${API}/stats/trending?limit=30`),
   ])
-  return { projects, stats, trending: trending.projects || [] }
+  for (const [name, r] of [['stats', stats], ['trending', trending]]) {
+    if (r.status === 'rejected') console.warn(`prerender: ${name} unavailable (${r.reason?.message})`)
+  }
+  return {
+    projects,
+    stats: stats.status === 'fulfilled' ? stats.value : null,
+    trending: trending.status === 'fulfilled' ? trending.value.projects || [] : [],
+  }
 }
 
 // ---------------------------------------------------------------- HTML helpers
 
 function replaceOnce(html, re, value, label) {
   if (!re.test(html)) throw new Error(`prerender: template is missing ${label}`)
-  return html.replace(re, value)
+  // A function replacer inserts the value literally; a string would expand $& $1 $$.
+  return html.replace(re, () => value)
 }
 
 export function setHead(html, { title, description, url, type = 'website', jsonLd }) {
@@ -139,7 +148,7 @@ export function setHead(html, { title, description, url, type = 'website', jsonL
   if (jsonLd) {
     // Escape "<" so a project text field can never close the script element.
     const ld = JSON.stringify(jsonLd).replace(/</g, '\\u003c')
-    html = html.replace('</head>', `    <script type="application/ld+json">${ld}</script>\n  </head>`)
+    html = html.replace('</head>', () => `    <script type="application/ld+json" data-prerender>${ld}</script>\n  </head>`)
   }
   return html
 }
@@ -229,11 +238,11 @@ export function trendingPage(template, trending, asOf) {
 
 export function homePage(template, recent, counts) {
   let html = template
-  html = html.replace('<!--FALLBACK-COUNTS-->', counts ? `            <p>${esc(counts)}</p>` : '')
+  html = html.replace('<!--FALLBACK-COUNTS-->', () => (counts ? `            <p>${esc(counts)}</p>` : ''))
   const list = recent.length
     ? `            <h2 style="${H2}">Recent projects</h2>\n            <ul style="padding-left:1.15rem">\n${recent.map(projectItem).join('\n')}\n            </ul>`
     : ''
-  return html.replace('<!--FALLBACK-PROJECTS-->', list)
+  return html.replace('<!--FALLBACK-PROJECTS-->', () => list)
 }
 
 export function sitemap(projects, lastSiteChange) {
@@ -318,7 +327,7 @@ async function main() {
   const llmsPath = path.join(DIST, 'llms.txt')
   const llms = await readFile(llmsPath, 'utf8')
   if (!llms.includes('{{CATALOG_COUNTS}}')) throw new Error('prerender: llms.txt has no {{CATALOG_COUNTS}} token')
-  await writeFile(llmsPath, llms.replace('{{CATALOG_COUNTS}}', counts || 'The catalog is small.'))
+  await writeFile(llmsPath, llms.replace('{{CATALOG_COUNTS}}', () => counts || 'The catalog is small.'))
 
   console.log(`prerender: ${routed.length} project pages, ${trending.length} trending, counts ${counts ? 'dated' : 'omitted'}, config ${Buffer.byteLength(json)} bytes`)
 }
