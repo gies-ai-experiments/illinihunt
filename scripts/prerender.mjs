@@ -102,25 +102,34 @@ async function loadData() {
   if (process.env.PRERENDER_FIXTURE) {
     return JSON.parse(await readFile(process.env.PRERENDER_FIXTURE, 'utf8'))
   }
+  // Read until the API's total is reached or a page comes back empty. No fixed cap: the
+  // sitemap must list every active project.
   const projects = []
-  for (let offset = 0; offset < 5000; offset += 100) {
+  for (let offset = 0; ; offset += 100) {
     const page = await getJson(`${API}/projects?limit=100&offset=${offset}&sort=recent`)
     projects.push(...(page.projects || []))
     if (!page.projects?.length || projects.length >= (page.total ?? 0)) break
   }
-  // Counts are optional: a failure drops only the counts, never the projects.
-  let stats = null
-  try {
-    stats = await getJson(`${API}/stats`)
-  } catch (err) {
-    console.warn(`prerender: stats unavailable (${err.message})`)
+  // Counts and the trending pool are optional: a failure drops only that part.
+  // The pool is the one the live TrendingPage ranks: StatsService.getTrendingProjects(
+  // MIN_TRENDING_POOL_SIZE) -> /projects?sort=popular&limit=50.
+  const [stats, pool] = await Promise.allSettled([
+    getJson(`${API}/stats`),
+    getJson(`${API}/projects?sort=popular&limit=${TRENDING_POOL}`),
+  ])
+  if (stats.status === 'rejected') console.warn(`prerender: stats unavailable (${stats.reason?.message})`)
+  if (pool.status === 'rejected') console.warn(`prerender: trending pool unavailable (${pool.reason?.message})`)
+  return {
+    projects,
+    stats: stats.status === 'fulfilled' ? stats.value : null,
+    trendingPool: pool.status === 'fulfilled' ? pool.value.projects || [] : null,
   }
-  return { projects, stats }
 }
 
 // Same window and score as the live /trending page: src/lib/trending.ts,
 // rankByTrending(projects, 'week'). prerender.test.mjs fails if the two disagree.
 const COMMENT_WEIGHT = 2
+const TRENDING_POOL = 50 // MIN_TRENDING_POOL_SIZE
 const GRAVITY = 1.8
 const GRAVITY_OFFSET = 2
 
@@ -240,12 +249,13 @@ ${paras || '            <p>No description yet.</p>'}
   return setMain(html, inner)
 }
 
+// trending: ranked list, or null when the data could not be loaded at build time.
 export function trendingPage(template, trending, asOf) {
-  const items = trending.map(projectItem).join('\n')
+  const items = (trending || []).map(projectItem).join('\n')
   const inner = `            <h1 style="${H1}">Trending projects on IlliniHunt</h1>
             <p>University of Illinois projects posted in the last seven days, ranked by momentum. The score is (upvotes + 2 × comments) divided by (hours since posting + 2) raised to the power 1.8, so recent activity beats old vote totals. The live page can also show today, this month, or all time.</p>
             <p style="${MUTED};font-size:.9rem">This week's ranking as of <time datetime="${asOf.toISOString()}">${longDate(asOf)}</time>. The live page updates continuously.</p>
-            ${items ? `<ol style="padding-left:1.4rem">\n${items}\n            </ol>` : `<p>No projects were posted this week. <a href="/" style="${A}">Browse all projects</a>, newest first.</p>`}`
+            ${items ? `<ol style="padding-left:1.4rem">\n${items}\n            </ol>` : trending ? `<p>No projects were posted this week. <a href="/" style="${A}">Browse all projects</a>, newest first.</p>` : `<p>The trending list could not be loaded when this page was built. <a href="/" style="${A}">Browse all projects</a>.</p>`}`
   const html = setHead(template, {
     title: 'Trending projects — IlliniHunt',
     description: 'University of Illinois projects ranked by recent upvote momentum on IlliniHunt.',
@@ -312,7 +322,7 @@ async function main() {
   const base = JSON.parse(await readFile(path.join(ROOT, 'staticwebapp.config.base.json'), 'utf8'))
   delete base.$schema
 
-  let data = { projects: [], stats: null, trending: [] }
+  let data = { projects: [], stats: null, trendingPool: null }
   try {
     data = await loadData()
   } catch (err) {
@@ -322,7 +332,8 @@ async function main() {
   const seen = new Set()
   const projects = (data.projects || []).map(cleanProject).filter((p) => p && !seen.has(p.id) && seen.add(p.id))
   projects.sort((a, b) => (b.created?.getTime() ?? 0) - (a.created?.getTime() ?? 0))
-  const trending = rankTrendingWeek(projects, NOW).slice(0, 30)
+  const pool = data.trendingPool ? data.trendingPool.map(cleanProject).filter(Boolean) : null
+  const trending = pool ? rankTrendingWeek(pool, NOW) : null
   const counts = countsSentence(data.stats, NOW)
 
   const { json, routed } = buildConfig(base, projects)
@@ -347,7 +358,7 @@ async function main() {
   if (!llms.includes('{{CATALOG_COUNTS}}')) throw new Error('prerender: llms.txt has no {{CATALOG_COUNTS}} token')
   await writeFile(llmsPath, llms.replace('{{CATALOG_COUNTS}}', () => counts || 'The catalog is small.'))
 
-  console.log(`prerender: ${routed.length} project pages, ${trending.length} trending, counts ${counts ? 'dated' : 'omitted'}, config ${Buffer.byteLength(json)} bytes`)
+  console.log(`prerender: ${routed.length} project pages, ${trending ? trending.length : 'no'} trending, counts ${counts ? 'dated' : 'omitted'}, config ${Buffer.byteLength(json)} bytes`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -32,7 +32,7 @@ IlliniHunt does not set advertising or tracking cookies. Sign-in state is held i
 
 ## Retention and removal
 
-Content stays until you remove it. You can delete your projects, comments, and collections from your dashboard at any time. To have your profile and everything attached to it deleted, follow the instructions on the [contact page](/contact). Deleted projects leave the live catalog and the API at once. Each project also has a plain HTML copy that search engines and AI tools read; the site rebuilds those copies every night, so a deleted project leaves them within a day. If you need it gone sooner, open an issue as described on the [contact page](/contact) and the maintainers will rebuild the site.
+Content stays until you remove it. You can delete your projects, comments, and collections from your dashboard at any time. To have your profile and everything attached to it deleted, follow the instructions on the [contact page](/contact). Deleted projects leave the live catalog and the API at once. Each project also has a plain HTML copy that search engines and AI tools read, and that copy is replaced the next time the site is rebuilt. To have it removed sooner, open an issue as described on the [contact page](/contact) and the maintainers will rebuild the site.
 
 ## Changes
 

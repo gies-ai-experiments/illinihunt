@@ -51,10 +51,9 @@
 > `dist/sitemap.xml` and the dated counts in `dist/index.html` and `dist/llms.txt`. SWA caps the
 > config at 20 KB; the script keeps the newest projects under 19.5 KB (about 190 routes) and the
 > rest fall back to the SPA shell. A deleted or hidden project stays in the prerendered HTML
-> until the next build. `nightly-prerender.yml` lives on **`main`** (GitHub runs `schedule` and
-> `workflow_dispatch` only from the default branch); it checks out `azure-migration`, builds and
-> deploys it every night. After a takedown, run it by hand: `gh workflow run nightly-prerender.yml`.
-> It shares the `swa-production` concurrency group with `azure-static-web-apps.yml` here. If the API is down at build time the build still passes, with
+> until the next build. There is no scheduled rebuild yet (open decision on PR #99; GitHub runs
+> `schedule`/`workflow_dispatch` only from `main`). After a takedown request, rebuild by pushing
+> to this branch, which is a production deploy and needs Vishal's yes. If the API is down at build time the build still passes, with
 > static-only output.
 
 

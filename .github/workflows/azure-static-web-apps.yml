@@ -7,8 +7,7 @@ on:
     types: [opened, synchronize, reopened, closed]
     branches: [main]
 
-# Shared with nightly-prerender.yml on main, so a nightly rebuild and a push deploy never
-# write to the production SWA at the same time.
+# One production deploy at a time, so an older build can never finish last.
 concurrency:
   group: swa-production
   cancel-in-progress: false

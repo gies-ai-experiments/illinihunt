@@ -132,7 +132,7 @@ describe('prerender end to end (fixture, no network)', () => {
     writeFileSync(fixture, JSON.stringify({
       projects: [raw(1), raw(2), raw(3, { status: 'hidden' })],
       stats: { projects: 2, users: 9, votes: 3, comments: 0 },
-      trending: [raw(2)],
+      trendingPool: [raw(2)], // posted in October: outside this week
     }))
     execFileSync('node', [path.join(ROOT, 'scripts', 'prerender.mjs')], {
       env: { ...process.env, PRERENDER_DIST: dir, PRERENDER_FIXTURE: fixture, PRERENDER_NOW: '2026-11-29T12:00:00Z' },
@@ -145,6 +145,7 @@ describe('prerender end to end (fixture, no network)', () => {
     expect(readFileSync(path.join(dir, 'trending.html'), 'utf8')).toContain('<link rel="canonical" href="https://illinihunt.org/trending" />')
     expect(readFileSync(path.join(dir, 'index.html'), 'utf8')).toContain(`href="/project/${id(1)}"`)
     expect(existsSync(path.join(dir, 'project', `${id(3)}.html`))).toBe(false)
+    expect(readFileSync(path.join(dir, 'trending.html'), 'utf8')).toContain('No projects were posted this week.')
   })
 
   it('still succeeds with static-only output when the API is down', () => {
@@ -158,6 +159,9 @@ describe('prerender end to end (fixture, no network)', () => {
     const llms = readFileSync(path.join(dir, 'llms.txt'), 'utf8')
     expect(llms).not.toContain('{{CATALOG_COUNTS}}')
     expect(llms).not.toMatch(/\d+ active projects/)
+    const trending = readFileSync(path.join(dir, 'trending.html'), 'utf8')
+    expect(trending).toContain('could not be loaded')
+    expect(trending).not.toContain('No projects were posted this week.')
     expect(JSON.parse(readFileSync(path.join(dir, 'staticwebapp.config.json'), 'utf8')).routes.length).toBe(BASE.routes.length)
   })
 
