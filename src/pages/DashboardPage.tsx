@@ -460,7 +460,7 @@ export function DashboardPage() {
                             </Button>
                           )}
 
-                          {project.website_url && (
+                          {sanitizeUrl(project.website_url) && (
                             <Button asChild variant="outline" size="sm">
                               <a href={sanitizeUrl(project.website_url)} target="_blank" rel="noopener noreferrer">
                                 <ExternalLink className="w-4 h-4 mr-1" />
@@ -469,7 +469,7 @@ export function DashboardPage() {
                             </Button>
                           )}
 
-                          {project.github_url && (
+                          {sanitizeUrl(project.github_url) && (
                             <Button asChild variant="outline" size="sm">
                               <a href={sanitizeUrl(project.github_url)} target="_blank" rel="noopener noreferrer">
                                 <Github className="w-4 h-4 mr-1" />
