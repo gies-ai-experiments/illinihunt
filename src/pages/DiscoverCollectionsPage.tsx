@@ -25,7 +25,7 @@ export function DiscoverCollectionsPage() {
         if (fetchError) {
           throw fetchError
         }
-        setCollections((data as PublicCollection[]) || [])
+        setCollections((data as unknown as PublicCollection[]) || [])
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load public collections')
       } finally {
@@ -69,7 +69,7 @@ export function DiscoverCollectionsPage() {
         <div className="glass-card border border-white/10 rounded-xl p-4 mb-8">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search collections"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               className="pl-10"

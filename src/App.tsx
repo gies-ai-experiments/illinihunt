@@ -1,13 +1,13 @@
 
 import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
 import { Suspense, lazy, useEffect } from 'react'
-import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Toaster } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { useAdminAuth } from '@/hooks/useAdminAuth'
 import { LoginButton } from '@/components/auth/LoginButton'
 import { UserMenu } from '@/components/auth/UserMenu'
 import { AdminProtectedRoute } from '@/components/auth/AdminProtectedRoute'
+import { CanonicalLink } from '@/components/seo/CanonicalLink'
 import { Button } from '@/components/ui/button'
 import { Plus, Shield, Flame } from 'lucide-react'
 import { AuthPromptProvider, useAuthPrompt } from '@/contexts/AuthPromptContext'
@@ -359,13 +359,13 @@ function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
+        <CanonicalLink />
         <ErrorProvider>
           <AuthProvider>
             <AuthPromptProvider>
               <RealtimeVotesProvider>
                 <AppContent />
                 <GitHubPopupButton />
-                <SpeedInsights />
                 <Toaster
                   position="top-right"
                   richColors

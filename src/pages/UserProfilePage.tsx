@@ -1,3 +1,4 @@
+import { sanitizeUrl } from '@/lib/sanitize'
 import { useState, useEffect } from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -20,8 +21,8 @@ type UserProfile = {
   website_url: string | null
   year_of_study: string | null
   department: string | null
-  is_verified: boolean
-  created_at: string
+  is_verified: boolean | null
+  created_at: string | null
 }
 
 type UserProject = {
@@ -34,11 +35,11 @@ type UserProject = {
   github_url: string | null
   upvotes_count: number
   comments_count: number
-  created_at: string
+  created_at: string | null
   categories: {
     id: string
     name: string
-    color: string
+    color: string | null
     icon: string | null
   } | null
 }
@@ -199,31 +200,31 @@ export function UserProfilePage() {
                     )}
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Calendar className="w-4 h-4" />
-                      <span>Joined {new Date(profile.created_at).toLocaleDateString()}</span>
+                      <span>Joined {new Date(profile.created_at ?? 0).toLocaleDateString()}</span>
                     </div>
                   </div>
 
                   {/* Social Links */}
                   <div className="flex flex-wrap gap-3">
-                    {profile.website_url && (
+                    {sanitizeUrl(profile.website_url) && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={profile.website_url} target="_blank" rel="noopener noreferrer">
+                        <a href={sanitizeUrl(profile.website_url)} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4 mr-2" />
                           Website
                         </a>
                       </Button>
                     )}
-                    {profile.github_url && (
+                    {sanitizeUrl(profile.github_url) && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={profile.github_url} target="_blank" rel="noopener noreferrer">
+                        <a href={sanitizeUrl(profile.github_url)} target="_blank" rel="noopener noreferrer">
                           <Github className="w-4 h-4 mr-2" />
                           GitHub
                         </a>
                       </Button>
                     )}
-                    {profile.linkedin_url && (
+                    {sanitizeUrl(profile.linkedin_url) && (
                       <Button asChild variant="outline" size="sm">
-                        <a href={profile.linkedin_url} target="_blank" rel="noopener noreferrer">
+                        <a href={sanitizeUrl(profile.linkedin_url)} target="_blank" rel="noopener noreferrer">
                           <Linkedin className="w-4 h-4 mr-2" />
                           LinkedIn
                         </a>
@@ -313,7 +314,7 @@ export function UserProfilePage() {
                 {projects.length > 0 ? (
                   <div className="space-y-3">
                     {[...projects]
-                      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+                      .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
                       .slice(0, 3)
                       .map((project) => (
                         <div key={project.id} className="text-sm">
@@ -321,7 +322,7 @@ export function UserProfilePage() {
                             {project.name}
                           </p>
                           <p className="text-muted-foreground">
-                            {new Date(project.created_at).toLocaleDateString()}
+                            {new Date(project.created_at ?? 0).toLocaleDateString()}
                           </p>
                         </div>
                       ))}

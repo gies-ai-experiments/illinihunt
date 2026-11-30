@@ -74,7 +74,7 @@ export function DeleteProjectModal({
               Delete Project
             </h2>
           </div>
-          <Button 
+          <Button aria-label="Close"
             variant="ghost" 
             size="sm" 
             onClick={onClose}
@@ -100,7 +100,7 @@ export function DeleteProjectModal({
               <p className="text-sm text-red-800 mb-3">
                 To confirm deletion, please type <span className="font-mono font-semibold bg-red-100 px-1 rounded">DELETE</span> in the box below:
               </p>
-              <Input
+              <Input aria-label="Type DELETE to confirm"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder="Type DELETE to confirm"

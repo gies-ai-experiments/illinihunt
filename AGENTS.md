@@ -4,13 +4,14 @@
 >
 > This file describes the **pre-migration Supabase stack**. IlliniHunt now runs on Azure:
 > Express + Prisma against Azure Postgres, Entra ID (MSAL) auth, Azure Blob storage, Azure
-> Static Web Apps. The Supabase project `catzwowmxluzwbhdyhnf` has been **deleted** (issue #93),
+> Static Web Apps. The Supabase project `catzwowmxluzwbhdyhnf` is **gone** from the dashboard (deleted or paused elsewhere, unconfirmed; issue #93),
 > so every `npx supabase` / `mcp__supabase__*` command below will fail, and the RLS and Google
 > OAuth guidance no longer describes the running system — authorization lives in the Express
 > handlers now.
 >
-> **The current stack is documented on the `azure-migration` branch** (its `CLAUDE.md` and
-> `docs/superpowers/specs/2026-05-26-azure-migration-design.md`). Treat this file as history.
+> **The current stack is documented in `CLAUDE.md`** and
+> `docs/superpowers/specs/2026-05-26-azure-migration-design.md`. Treat this file as history.
+> (`main` is the deploy branch since 2026-11-29; the old `azure-migration` branch was merged into it.)
 
 ## Project Overview
 
@@ -88,7 +89,7 @@ npm run dev
 
 ### Database Changes
 ```bash
-# HISTORICAL — Supabase is gone. On azure-migration the schema is Prisma:
+# HISTORICAL — Supabase is gone. The schema is Prisma:
 #   cd api && npm run prisma:pull && npm run prisma:generate
 npm run type-check
 ```
@@ -103,7 +104,7 @@ npm run type-check
 ## Database Conventions
 
 ### Supabase Integration — RETIRED
-- Project `catzwowmxluzwbhdyhnf` was deleted (#93). The points below are historical.
+- Project `catzwowmxluzwbhdyhnf` is gone from the dashboard; deleted vs paused is unconfirmed, so its exposed service-role key is not yet retired (see `CLAUDE.md` Current Focus, #93). The points below are historical.
 - Always use Row Level Security (RLS) policies
 - Use generated TypeScript types from `src/lib/types/database.ts`
 - Implement optimistic updates for better UX
@@ -269,9 +270,10 @@ npm run type-check   # TypeScript validation
 npm run lint         # ESLint check
 npm run lint:fix     # Auto-fix linting issues
 
-# Database (azure-migration branch — Supabase project is deleted)
-cd api && npm run prisma:pull       # re-introspect Azure Postgres
-cd api && npm run prisma:generate
+# Database (Prisma; the Supabase project is gone)
+cd api
+npm run prisma:pull       # re-introspect Azure Postgres
+npm run prisma:generate
 ```
 
 ## Troubleshooting
