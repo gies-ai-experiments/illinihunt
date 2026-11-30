@@ -104,7 +104,7 @@ npm run type-check
 ## Database Conventions
 
 ### Supabase Integration — RETIRED
-- Project `catzwowmxluzwbhdyhnf` was deleted (#93). The points below are historical.
+- Project `catzwowmxluzwbhdyhnf` is gone from the dashboard; deleted vs paused is unconfirmed, so its exposed service-role key is not yet retired (see `CLAUDE.md` Current Focus, #93). The points below are historical.
 - Always use Row Level Security (RLS) policies
 - Use generated TypeScript types from `src/lib/types/database.ts`
 - Implement optimistic updates for better UX
@@ -271,8 +271,9 @@ npm run lint         # ESLint check
 npm run lint:fix     # Auto-fix linting issues
 
 # Database (Prisma; the Supabase project is gone)
-cd api && npm run prisma:pull       # re-introspect Azure Postgres
-cd api && npm run prisma:generate
+cd api
+npm run prisma:pull       # re-introspect Azure Postgres
+npm run prisma:generate
 ```
 
 ## Troubleshooting
