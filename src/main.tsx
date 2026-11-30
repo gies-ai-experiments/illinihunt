@@ -2,7 +2,6 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
-import { ensureSupabaseInitialized } from './lib/supabaseInit'
 import { initSentry } from './lib/sentry'
 
 // Initialize observability before anything else so init failures are captured
@@ -26,9 +25,10 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
-// Validate required environment variables before app initialization
-// This provides a user-friendly error instead of a blank page
-const requiredEnvVars = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'] as const
+// Validate required environment variables before app initialization.
+// Post-Azure-migration: Entra ID auth requires the Azure vars; the Supabase
+// vars are optional (only needed for legacy un-migrated admin/moderation flows).
+const requiredEnvVars = ['VITE_AZURE_TENANT_ID', 'VITE_AZURE_CLIENT_ID'] as const
 
 function validateEnvironment(): string | null {
   for (const key of requiredEnvVars) {
@@ -57,19 +57,10 @@ const envError = validateEnvironment()
 if (envError) {
   renderError(envError)
 } else {
-  // Initialize Supabase and render the app
-  ensureSupabaseInitialized()
-    .then(() => {
-      ReactDOM.createRoot(document.getElementById('root')!).render(
-        <React.StrictMode>
-          <App />
-        </React.StrictMode>,
-      )
-    })
-    .catch((error) => {
-      if (import.meta.env.DEV) {
-        console.error('Failed to initialize app:', error)
-      }
-      renderError(error instanceof Error ? error.message : 'Failed to initialize application')
-    })
+  // MSAL session restoration happens inside AuthProvider; just render.
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  )
 }

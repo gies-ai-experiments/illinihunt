@@ -254,7 +254,7 @@ export function EditProfilePage() {
                       value={watch('year_of_study') || ''}
                       onValueChange={(value) => setValue('year_of_study', value)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="year_of_study">
                         <SelectValue placeholder="Select year of study" />
                       </SelectTrigger>
                       <SelectContent>
@@ -273,7 +273,7 @@ export function EditProfilePage() {
                       value={watch('department') || ''}
                       onValueChange={(value) => setValue('department', value)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="department">
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
                       <SelectContent>

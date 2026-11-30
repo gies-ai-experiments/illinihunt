@@ -98,7 +98,7 @@ export function CollectionViewPage() {
           return
         }
 
-        setCollection(data)
+        setCollection(data as unknown as typeof collection)
       } catch (err) {
         setError('Failed to load collection')
         // Error already handled by setting error state
@@ -258,7 +258,7 @@ export function CollectionViewPage() {
                         Edit
                       </Link>
                     </Button>
-                    <Button
+                    <Button aria-label="Delete collection"
                       variant="outline"
                       onClick={handleDeleteCollection}
                       className="text-red-600 hover:text-red-700 hover:bg-red-50"

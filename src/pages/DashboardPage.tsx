@@ -1,3 +1,4 @@
+import { sanitizeUrl } from '@/lib/sanitize'
 import { useState, useEffect, useCallback } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
@@ -43,7 +44,7 @@ type DashboardProject = {
   categories: {
     id: string
     name: string
-    color: string
+    color: string | null
     icon: string | null
   } | null
   membership_role?: string | null
@@ -397,7 +398,7 @@ export function DashboardPage() {
                                   }}
                                 >
                                   {project.categories.icon && (
-                                    <span className="mr-1" style={{ color: project.categories.color }}>{project.categories.icon}</span>
+                                    <span className="mr-1" style={{ color: project.categories.color ?? undefined }}>{project.categories.icon}</span>
                                   )}
                                   {project.categories.name}
                                 </Badge>
@@ -459,18 +460,18 @@ export function DashboardPage() {
                             </Button>
                           )}
 
-                          {project.website_url && (
+                          {sanitizeUrl(project.website_url) && (
                             <Button asChild variant="outline" size="sm">
-                              <a href={project.website_url} target="_blank" rel="noopener noreferrer">
+                              <a href={sanitizeUrl(project.website_url)} target="_blank" rel="noopener noreferrer">
                                 <ExternalLink className="w-4 h-4 mr-1" />
                                 Visit
                               </a>
                             </Button>
                           )}
 
-                          {project.github_url && (
+                          {sanitizeUrl(project.github_url) && (
                             <Button asChild variant="outline" size="sm">
-                              <a href={project.github_url} target="_blank" rel="noopener noreferrer">
+                              <a href={sanitizeUrl(project.github_url)} target="_blank" rel="noopener noreferrer">
                                 <Github className="w-4 h-4 mr-1" />
                                 Source
                               </a>
